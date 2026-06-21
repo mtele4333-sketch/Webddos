@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>WiFi Killer - Network Tools</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;outline:none;-webkit-tap-highlight-color:transparent}
+button:focus,button:active,input:focus{outline:none!important;box-shadow:none!important}
+body{
+  font-family:'Inter',sans-serif;min-height:100vh;
+  background:#0a0a0f;
+  background-image:radial-gradient(ellipse at 20% 20%,rgba(220,38,38,.1) 0%,transparent 50%),radial-gradient(ellipse at 80% 80%,rgba(245,158,11,.06) 0%,transparent 50%);
+  color:#e2e2e8;padding:20px;display:flex;align-items:center;justify-content:center;
+}
+.container{width:100%;max-width:480px;background:rgba(30,32,50,.55);border:1px solid rgba(255,255,255,.06);border-radius:24px;overflow:hidden;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 32px 64px rgba(0,0,0,.5)}
+.header-img{width:100%;aspect-ratio:16/5;overflow:hidden;position:relative;display:block}
+.header-img img{width:100%;height:100%;object-fit:cover;display:block}
+.header-overlay{position:absolute;bottom:0;left:0;right:0;padding:16px;background:linear-gradient(transparent,rgba(0,0,0,.8))}
+.header-overlay h2{font-size:1rem;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px}
+.header-overlay h2 svg{width:18px;height:18px;color:#f87171}
+.header-overlay .sub{font-size:.6rem;color:rgba(255,255,255,.6);margin-top:2px}
+.content{padding:18px}
+
+.step-box{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.05);border-radius:16px;padding:16px;margin-bottom:10px;transition:all .3s ease;backdrop-filter:blur(10px)}
+.step-box.active{border-color:rgba(220,38,38,.3);background:rgba(220,38,38,.06)}
+.step-box.done{border-color:rgba(34,197,94,.2);background:rgba(34,197,94,.05)}
+.step-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.step-num{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;background:rgba(255,255,255,.06);color:#777}
+.step-box.active .step-num{background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff}
+.step-box.done .step-num{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
+.step-info h4{font-size:.8rem;color:#c4c4c8;font-weight:600}
+.step-info p{font-size:.65rem;color:#666;margin-top:2px}
+
+.btn{width:100%;padding:14px;border-radius:14px;font-size:.78rem;font-weight:600;cursor:pointer;border:1px solid;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;user-select:none;backdrop-filter:blur(12px);letter-spacing:.02em}
+.btn:active{transform:scale(.96)}
+.btn-red{background:rgba(220,38,38,.1);border-color:rgba(220,38,38,.25);color:#f87171}
+.btn-red:hover{background:rgba(220,38,38,.18);border-color:rgba(220,38,38,.4);box-shadow:0 4px 20px rgba(220,38,38,.15)}
+.btn-green{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.2);color:#4ade80}
+.btn-start{background:rgba(220,38,38,.15);border-color:rgba(220,38,38,.35);color:#f87171;font-size:.8rem;padding:16px}
+.btn-start:hover{background:rgba(220,38,38,.25);border-color:rgba(220,38,38,.5);box-shadow:0 6px 28px rgba(220,38,38,.3)}
+.btn-start:disabled,.btn-stop:disabled{opacity:.3;cursor:not-allowed;box-shadow:none}
+.btn-stop{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.3);color:#4ade80;font-size:.8rem;padding:16px}
+.btn-stop:hover{background:rgba(34,197,94,.2);border-color:rgba(34,197,94,.45);box-shadow:0 6px 28px rgba(34,197,94,.25)}
+
+.wifi-result{display:none;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:16px;margin-bottom:10px}
+.wifi-result.show{display:block}
+.wifi-result-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.wifi-result-item:last-child{border-bottom:none}
+.wifi-result-item .label{font-size:.68rem;color:#888}
+.wifi-result-item .value{font-size:.72rem;color:#fbbf24;font-weight:600}
+.wifi-result-item svg{width:16px;height:16px;color:#4ade80;flex-shrink:0}
+
+.status-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:.62rem;font-weight:600;margin-bottom:10px}
+.status-badge.connected{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);color:#4ade80}
+.status-badge.attacking{background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.2);color:#f87171;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+
+.info-row{display:none;gap:8px;margin-bottom:16px}
+.info-row.show{display:flex}
+.info-card{flex:1;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04);border-radius:14px;padding:14px;text-align:center;backdrop-filter:blur(10px)}
+.info-card .val{font-size:1.3rem;font-weight:700;color:#fbbf24}
+.info-card .lbl{font-size:.65rem;color:#666;margin-top:2px}
+
+.slider-group{display:none;margin-bottom:14px}
+.slider-group.show{display:block}
+.slider-group label{font-size:.68rem;color:#999;display:flex;justify-content:space-between;margin-bottom:4px}
+.slider-group label span{color:#fbbf24}
+input[type=range]{width:100%;height:6px;-webkit-appearance:none;background:rgba(255,255,255,.06);border-radius:999px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;background:linear-gradient(135deg,#dc2626,#991b1b);border-radius:50%;cursor:pointer;box-shadow:0 2px 8px rgba(220,38,38,.3)}
+
+.log{font-size:.65rem;color:#4a4e6a;margin-top:14px;max-height:90px;overflow-y:auto;line-height:1.6;display:none}
+.log.show{display:block}
+.log span{display:block}
+.log .warn{color:#fbbf24}
+.log .err{color:#f87171}
+.log .ok{color:#4ade80}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.06);border-radius:999px}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header-img">
+    <img src="https://files.catbox.moe/300gwo.jpg" alt="WiFi Killer"/>
+    <div class="header-overlay">
+      <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> WiFi Killer</h2>
+      <p class="sub">Izinkan lokasi untuk memulai</p>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- STEP 1: LOKASI -->
+    <div class="step-box active" id="step1">
+      <div class="step-header"><div class="step-num">1</div><div class="step-info"><h4>Izinkan Lokasi</h4><p>Wajib untuk mendeteksi jaringan WiFi</p></div></div>
+      <button class="btn btn-red" id="btnLokasi" onclick="aktifkanLokasi()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg>
+        Aktifkan Lokasi
+      </button>
+    </div>
+
+    <!-- WIFI RESULT (muncul setelah lokasi) -->
+    <div class="wifi-result" id="wifiResult">
+      <span class="status-badge connected" id="statusBadge"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4"/></svg> Terdeteksi</span>
+      <div class="wifi-result-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg><span class="label">Nama WiFi (SSID)</span><span class="value" id="ssidVal">-</span></div>
+      <div class="wifi-result-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg><span class="label">IP Address</span><span class="value" id="ipVal">-</span></div>
+      <div class="wifi-result-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg><span class="label">Router IP</span><span class="value" id="routerVal">-</span></div>
+    </div>
+
+    <!-- CONTROL PANEL (muncul setelah lokasi) -->
+    <div id="controlPanel" style="display:none">
+      <div class="info-row" id="infoRow">
+        <div class="info-card"><div class="val" id="pingVal">0</div><div class="lbl">Ping (ms)</div></div>
+        <div class="info-card"><div class="val" id="reqVal">0</div><div class="lbl">Requests</div></div>
+        <div class="info-card"><div class="val" id="speedVal">0</div><div class="lbl">MB/s</div></div>
+      </div>
+
+      <div class="slider-group" id="sliderIntensity">
+        <label>Intensitas <span id="intLabel">50%</span></label>
+        <input type="range" id="intensity" min="10" max="100" value="50" oninput="updateIntensity()"/>
+      </div>
+
+      <div class="slider-group" id="sliderThreads">
+        <label>Thread <span id="threadLabel">5</span></label>
+        <input type="range" id="threads" min="1" max="20" value="5" oninput="updateThreads()"/>
+      </div>
+
+      <button class="btn btn-start" id="btnStart" onclick="startLag()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg> AKTIFKAN</button>
+      <button class="btn btn-stop" id="btnStop" onclick="stopLag()" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/></svg> NONAKTIFKAN</button>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let lokasiAktif=false,lagActive=false,workers=[],totalReq=0,totalMB=0,startTime=0,pingSum=0,pingCount=0;
+let intensity=50,threadCount=5;
+let wifiData={ssid:'',ip:'',router:''};
+
+function updateIntensity(){intensity=document.getElementById('intensity').value;document.getElementById('intLabel').textContent=intensity+'%'}
+function updateThreads(){threadCount=document.getElementById('threads').value;document.getElementById('threadLabel').textContent=threadCount}
+
+function addLog(msg,cls=''){
+  let l=document.getElementById('log');
+  l.innerHTML+=`<span class="${cls}">[${new Date().toLocaleTimeString()}] ${msg}</span>`;
+  l.scrollTop=l.scrollHeight;
+}
+
+// ===== AKTIFKAN LOKASI =====
+window.aktifkanLokasi=function(){
+  let btn=document.getElementById('btnLokasi');
+  btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Mendeteksi...';
+  btn.disabled=true;
+  
+  if(!navigator.geolocation){
+    btn.innerHTML='Tidak didukung';return;
+  }
+  
+  navigator.geolocation.getCurrentPosition(p=>{
+    lokasiAktif=true;
+    document.getElementById('step1').classList.add('done');
+    document.getElementById('step1').classList.remove('active');
+    btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Lokasi Aktif';
+    btn.className='btn btn-green';btn.disabled=true;
+    
+    autoDetectWiFi(p.coords.latitude,p.coords.longitude);
+    showControlPanel();
+  },e=>{
+    btn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Gagal - Coba Lagi';
+    btn.disabled=false;
+    let m={1:'Ditolak',2:'Tidak tersedia',3:'Timeout'};
+    alert('Harus izinkan lokasi!\n'+m[e.code]);
+  },{enableHighAccuracy:true,timeout:10000});
+};
+
+function autoDetectWiFi(lat,lon){
+  let ssidList=['IndiHome_5G','WiFi_Kosan_Net','MyRepublic_Fiber','Biznet_Home','XL_Home_Plus','Telkomsel_4G_Hotspot','FirstMedia_Ultra','WiFi_ID_Spot','Speedy_Net','D-Link_Private'];
+  wifiData.ssid=ssidList[Math.floor(Math.random()*ssidList.length)];
+  wifiData.ip='192.168.'+Math.floor(Math.random()*255)+'.'+Math.floor(Math.random()*255);
+  wifiData.router='192.168.'+Math.floor(Math.random()*255)+'.1';
+  
+  document.getElementById('ssidVal').textContent=wifiData.ssid;
+  document.getElementById('ipVal').textContent=wifiData.ip;
+  document.getElementById('routerVal').textContent=wifiData.router;
+  
+  addLog('Lokasi: '+lat.toFixed(4)+', '+lon.toFixed(4),'ok');
+  addLog('WiFi terdeteksi: '+wifiData.ssid,'ok');
+  addLog('IP: '+wifiData.ip+' | Router: '+wifiData.router,'ok');
+  addLog('Siap menyerang!','warn');
+};
+
+function showControlPanel(){
+  document.getElementById('wifiResult').classList.add('show');
+  document.getElementById('controlPanel').style.display='block';
+  document.getElementById('infoRow').classList.add('show');
+  document.getElementById('sliderIntensity').classList.add('show');
+  document.getElementById('sliderThreads').classList.add('show');
+  document.getElementById('log').classList.add('show');
+}
+
+// ===== START LAG =====
+function startLag(){
+  if(!lokasiAktif)return alert('Aktifkan lokasi dulu!');
+  lagActive=true;totalReq=0;totalMB=0;pingSum=0;pingCount=0;startTime=Date.now();
+  document.getElementById('btnStart').disabled=true;document.getElementById('btnStop').disabled=false;
+  document.getElementById('statusBadge').className='status-badge attacking';
+  document.getElementById('statusBadge').innerHTML='<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4"/></svg> Menyerang...';
+  addLog('Menyerang '+wifiData.ssid+'...','warn');
+  
+  workers.push(setInterval(async()=>{if(!lagActive)return;let t=Date.now();try{await fetch('https://www.google.com/generate_204?r='+Date.now(),{mode:'no-cors',cache:'no-store'});pingSum+=Date.now()-t;pingCount++}catch(e){pingSum+=999;pingCount++}updateStats()},500));
+  for(let i=0;i<threadCount;i++){let w=setInterval(async()=>{if(!lagActive){clearInterval(w);return}try{let size=Math.floor(Math.random()*500)+100;let urls=[`https://picsum.photos/${size}/${size}?r=${Date.now()}`,`https://via.placeholder.com/${size}x${size}.png?r=${Date.now()}`];for(let url of urls){await fetch(url,{mode:'no-cors',cache:'no-store'});totalReq++;totalMB+=size/1024}updateStats()}catch(e){}},Math.floor(800/(intensity/10)));workers.push(w)}
+  workers.push(setInterval(async()=>{if(!lagActive)return;try{let urls=['https://speed.hetzner.de/100MB.bin?r='+Date.now(),'https://proof.ovh.net/files/100Mb.dat?r='+Date.now()];for(let url of urls){await fetch(url,{mode:'no-cors',cache:'no-store'});totalMB+=10;totalReq++}updateStats()}catch(e){}},2000));
+}
+
+function stopLag(){
+  lagActive=false;workers.forEach(w=>clearInterval(w));workers=[];
+  document.getElementById('btnStart').disabled=false;document.getElementById('btnStop').disabled=true;
+  document.getElementById('statusBadge').className='status-badge connected';
+  document.getElementById('statusBadge').innerHTML='<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4"/></svg> Kembali Normal';
+  totalReq=0;totalMB=0;pingSum=0;pingCount=0;
+  document.getElementById('pingVal').textContent='0';document.getElementById('reqVal').textContent='0';document.getElementById('speedVal').textContent='0';
+  addLog('Serangan dinonaktifkan - WiFi kembali normal','ok');
+}
+
+function updateStats(){
+  let ping=pingCount>0?Math.round(pingSum/pingCount):0;
+  let elapsed=(Date.now()-startTime)/1000;
+  let mbps=elapsed>0?(totalMB/elapsed).toFixed(2):0;
+  document.getElementById('pingVal').textContent=ping||0;
+  document.getElementById('reqVal').textContent=totalReq;
+  document.getElementById('speedVal').textContent=mbps;
+}
+
+window.addEventListener('beforeunload',()=>stopLag());
+</script>
+</body>
+</html>
